@@ -1,4 +1,4 @@
-﻿import textwrap
+import textwrap
 from datetime import datetime, timedelta
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
