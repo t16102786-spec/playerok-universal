@@ -584,6 +584,11 @@ NOT_CONFIGURED_EXIT_DELAY = 60
 _console_queue: queue.Queue | None = None
 
 
+def check_api_key(api_key: str) -> bool:
+    api_key = (api_key or "").strip()
+    return len(api_key) >= 16 and " " not in api_key
+
+
 def check_cookies(str_cookies: str) -> bool:
     if not is_cookies_valid(str_cookies):
         return False
@@ -664,7 +669,8 @@ def create_pl_account() -> Account:
     api = sett.get("config")["playerok"]["api"]
     _pl_cookies_base = api["cookies"]
     account = Account(
-        cookies=api["cookies"],
+        api_key=api.get("api_key", ""),
+        cookies=api.get("cookies", ""),
         user_agent=api["user_agent"],
         requests_timeout=api["requests_timeout"],
         proxy=normalize_proxy(api["proxy"]) or None,
@@ -982,8 +988,8 @@ def is_proxy_alive(proxy: str, url: str = "https://playerok.com", timeout: int =
 def diagnose_playerok() -> dict | None:
     api = sett.get("config")["playerok"]["api"]
 
-    if not api["cookies"]:
-        return {"code": "no_cookies", "text": "Не указаны Cookie-данные аккаунта Playerok", "transient": False}
+    if not api.get("api_key", ""):
+        return {"code": "no_api_key", "text": "Не указан API-ключ аккаунта Playerok", "transient": False}
 
     if api["proxy"] and not is_proxy_alive(api["proxy"]):
         return {"code": "proxy", "text": "Прокси для Playerok не отвечает", "transient": True}
@@ -995,14 +1001,14 @@ def diagnose_playerok() -> dict | None:
         return {"code": "server", "text": f"Playerok не ответил за {DIAGNOSE_TIMEOUT} сек", "transient": True}
     except UnauthorizedError:
         return {
-            "code": "cookies",
-            "text": "Playerok не принял Cookie-данные — скорее всего, они устарели. Скопируйте свежие из браузера, где вы вошли в аккаунт",
+            "code": "api_key",
+            "text": "Playerok не принял API-ключ — проверьте срок действия и отзовите, если ключ был опубликован",
             "transient": False
         }
     except BotCheckDetectedException:
         return {
             "code": "bot_check",
-            "text": "Playerok включил проверку на бота — нужны свежие Cookie-данные из браузера, где вы вошли в аккаунт",
+            "text": "Playerok включил проверку на бота — проверьте API-ключ и доступ аккаунта",
             "transient": False
         }
     except RequestFailedError as e:

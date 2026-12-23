@@ -9,13 +9,13 @@ from .. import callback_datas as calls
 def auth_text():
     config = sett.get("config")
     
-    cookies = f"✅ Заданы ({len(config['playerok']['api']['cookies'])} симв.)" if config["playerok"]["api"]["cookies"] else "❌ Не задано"
+    api_key = f"✅ Задан ({len(config['playerok']['api'].get('api_key', ''))} симв.)" if config["playerok"]["api"].get("api_key") else "❌ Не задан"
     user_agent = config["playerok"]["api"]["user_agent"] or "❌ Не задано"
     
     txt = textwrap.dedent(f"""
         <b>🔒 Авторизация</b>
 
-        <b>🍪 Cookie-данные:</b> {cookies}
+        <b>🔑 API-ключ:</b> {api_key}
         <b>🎩 User Agent:</b> {user_agent}
     """)
     return txt
@@ -24,11 +24,11 @@ def auth_text():
 def auth_kb():
     config = sett.get("config")
     
-    cookies = f"✅ Заданы ({len(config['playerok']['api']['cookies'])} симв.)" if config["playerok"]["api"]["cookies"] else "❌ Не задано"
+    api_key = f"✅ Задан ({len(config['playerok']['api'].get('api_key', ''))} симв.)" if config["playerok"]["api"].get("api_key") else "❌ Не задан"
     user_agent = config["playerok"]["api"]["user_agent"] or "❌ Не задано"
     
     rows = [
-        [InlineKeyboardButton(text=f"🍪 Cookie-данные: {cookies}", callback_data="enter_cookies")],
+        [InlineKeyboardButton(text=f"🔑 API-ключ: {api_key}", callback_data="enter_api_key")],
         [InlineKeyboardButton(text=f"🎩 User Agent: {user_agent}", callback_data="enter_user_agent")],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data=calls.MenuNavigation(to="default").pack())]
     ]
@@ -46,15 +46,15 @@ def auth_float_text(placeholder: str):
 
 def session_ended_text():
     return (
-        "🍪 <b>Сессия Playerok закончилась</b>"
-        "\n\nPlayerok больше не принимает Cookie-данные бота — скорее всего, из аккаунта вышли на сайте. "
-        "Пока вы не пришлёте свежие, бот не сможет работать с Playerok."
+        "🔑 <b>API-ключ Playerok не принят</b>"
+        "\n\nПроверьте срок действия ключа и выпустите новый, если ключ отозван или опубликован."
+        " После сохранения ключа бот перезапустится."
         "\n\nПосле этого бот перезапустится сам"
     )
 
 
 def session_ended_kb():
-    rows = [[InlineKeyboardButton(text="🍪 Прислать Cookie-данные", callback_data="session_cookies")]]
+    rows = [[InlineKeyboardButton(text="🔑 Прислать API-ключ", callback_data="session_api_key")]]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

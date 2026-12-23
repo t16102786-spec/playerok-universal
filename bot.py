@@ -36,10 +36,6 @@ from core.startup import (
     start_telegram_bot,
     start_playerok_bot
 )
-from updater import (
-    check_for_updates, 
-    check_new_releases_task
-)
 from utils import configure_config
 from settings import config_problem
 from core.storage import store
@@ -141,7 +137,6 @@ if __name__ == "__main__":
             width=72
         )
         
-        check_for_updates()
         configure_config() # в консоли — только токен Telegram, остальное настраивается в самом ТГ-боте
         from core.console import disable_quick_edit
         disable_quick_edit() # после ввода токена: вставка правым кликом в QuickEdit привычнее
@@ -161,7 +156,6 @@ if __name__ == "__main__":
             Thread(target=bootreport.send_report, args=(get_modules(),), daemon=True).start()
 
         main_loop.create_task(clear_logs_task())
-        main_loop.create_task(check_new_releases_task())
         
         main_loop.run_forever()
     except Exception as e:

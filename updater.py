@@ -181,6 +181,8 @@ def install_update(release_info: dict, content: bytes) -> bool:
 
 
 def check_for_updates():
+    # Автообновления отключены намеренно; ручное обновление доступно в истории релизов.
+    return
     try:
         global latest_release, _notified_tag
         releases = get_releases()

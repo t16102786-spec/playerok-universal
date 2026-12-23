@@ -8,7 +8,7 @@ from settings import Settings as sett
 from core import startup
 from core.access import is_signed, is_private
 from utils import (
-    check_cookies,
+    check_api_key,
     is_user_agent_valid,
     is_proxy_valid,
     is_proxy_alive,
@@ -97,7 +97,7 @@ async def open_home(message: types.Message, state: FSMContext, welcome: bool = F
         return await throw_float_message(state=state, message=message, text=text, reply_markup=templ.menu_kb(message.chat.id), send=True)
 
     problem = startup.get_problem() or {}
-    if problem.get("code") == "no_cookies": # свежая установка — ведём по шагам
+    if problem.get("code") in ("no_api_key", "no_cookies"): # свежая установка — ведём по шагам
         await state.update_data(setup_wizard=True)
         return await ask_cookies(message, state, intro=templ.owner_welcome_text() if welcome else "👋 Осталось подключить аккаунт Playerok")
     await state.update_data(setup_wizard=False)
@@ -173,6 +173,11 @@ async def callback_setup_cookies(callback: types.CallbackQuery, state: FSMContex
     await ask_cookies(callback.message, state, callback)
 
 
+@router.callback_query(F.data == "setup_api_key")
+async def callback_setup_api_key(callback: types.CallbackQuery, state: FSMContext):
+    await ask_cookies(callback.message, state, callback)
+
+
 @router.callback_query(F.data == "setup_user_agent")
 async def callback_setup_user_agent(callback: types.CallbackQuery, state: FSMContext):
     await ask_user_agent(callback.message, state, callback)
@@ -215,13 +220,13 @@ async def handler_setup_cookies(message: types.Message, state: FSMContext):
         except Exception:
             pass
 
-    if not check_cookies(str_cookies):
+    if not check_api_key(str_cookies):
         return await ask_cookies(
             message, state,
-            error="❌ Это не похоже на Cookie-данные Playerok — нужен формат Header String, в нём есть token=... или refresh=..."
+            error="❌ Это не похоже на API-ключ Playerok"
         )
 
-    _set_api("cookies", str_cookies)
+    _set_api("api_key", str_cookies)
     await _next_step(message, state, "cookies")
 
 

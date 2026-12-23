@@ -23,6 +23,7 @@ CONFIG = SettingsFile(
     default={
         "playerok": {
             "api": {
+                "api_key": "",
                 "cookies": "",
                 "user_agent": "",
                 "proxy": "",
@@ -108,8 +109,8 @@ CONFIG = SettingsFile(
             }
         },
         "updates": {
-            "auto_update": True,
-            "notify": True
+            "auto_update": False,
+            "notify": False
         },
         "logs": {
             "max_file_size": 512

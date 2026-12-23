@@ -117,6 +117,7 @@ class BaseClient:
         self,
         token: str | None = None,
         cookies: str | dict[str, str] | None = None,
+        api_key: str | None = None,
         user_agent: str | None = None,
         proxy: str | None = None,
         timeout: float = 15,
@@ -125,12 +126,12 @@ class BaseClient:
         on_cookies_update: Callable[[dict[str, str]], Any] | None = None,
         on_session_ended: Callable[[], Any] | None = None
     ):
+        api_key = (api_key or "").strip()
         jar = {k: v for k, v in parse_cookies(cookies).items() if v} if cookies else {}
         if token and not jar.get("token"):
             jar["token"] = token
-        # при входе по новой схеме Playerok хватит и refresh: access клиент получит сам
-        if not any(jar.get(name) for name in ("token", "refresh", "access")):
-            raise TypeError("Нужен token: передайте его параметром token или в cookies (подойдут и куки access/refresh)")
+        if not api_key:
+            raise TypeError("Нужен api_key")
 
         self._transport = Transport(
             cookies=jar,
@@ -140,7 +141,8 @@ class BaseClient:
             max_concurrent_requests=request_gate.max_concurrent_requests if request_gate else max_concurrent_requests,
             request_gate=request_gate,
             on_cookies_update=on_cookies_update,
-            on_session_ended=on_session_ended
+            on_session_ended=on_session_ended,
+            api_key=api_key
         )
         self._refresh_lock: asyncio.Lock | None = None
 

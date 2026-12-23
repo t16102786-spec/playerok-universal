@@ -39,7 +39,7 @@ from ..helpful import throw_float_message, show_module_checks, extract_lines
 from core.utils import restart
 from core.bootreport import set_marker
 from utils import (
-    check_cookies,
+    check_api_key,
     is_user_agent_valid,
     is_proxy_valid,
     is_proxy_working,
@@ -58,11 +58,12 @@ async def handler_waiting_for_cookies(message: types.Message, state: FSMContext)
         await state.set_state(None)
         
         str_cookies = message.text
-        if not check_cookies(str_cookies):
-            raise Exception("❌ Неверные Cookie-данные. Убедитесь, что они указаны в формате Header String")
+        from utils import check_api_key
+        if not check_api_key(str_cookies):
+            raise Exception("❌ Неверный API-ключ")
 
         with sett.edit("config") as config:
-            config["playerok"]["api"]["cookies"] = str_cookies
+            config["playerok"]["api"]["api_key"] = str_cookies
 
         await throw_float_message(
             state=state,
@@ -95,28 +96,29 @@ async def handler_waiting_for_session_cookies(message: types.Message, state: FSM
             reply_markup=templ.session_cookies_kb()
         )
     finally:
-        try: # куки — это доступ к аккаунту, в истории чата им не место
+        try:
             await message.delete()
         except Exception:
             pass
 
-    if not check_cookies(str_cookies):
+    from utils import check_api_key
+    if not check_api_key(str_cookies):
         return await throw_float_message(
             state=state,
             message=message,
-            text=templ.setup_cookies_text(error="❌ Это не похоже на Cookie-данные Playerok — нужен формат Header String, в нём есть token=... или refresh=..."),
+            text=templ.setup_cookies_text(error="❌ Это не похоже на API-ключ Playerok"),
             reply_markup=templ.session_cookies_kb()
         )
 
     await state.set_state(None)
     with sett.edit("config") as config:
-        config["playerok"]["api"]["cookies"] = str_cookies
+        config["playerok"]["api"]["api_key"] = str_cookies
 
-    # сессия уже мёртвая, запущенный бот новые куки сам не подхватит — перезапускаем
+    # ключ сохранён в рабочем конфиге, перезапускаем процесс
     mess = await throw_float_message(
         state=state,
         message=message,
-        text="🔄️ <b>Cookie-данные сохранены</b>, перезагружаю бота...",
+        text="🔄️ <b>API-ключ сохранён</b>, перезагружаю бота...",
         reply_markup=templ.destroy_kb()
     )
     set_marker("restart", message.chat.id, mess.message_id if mess else None)

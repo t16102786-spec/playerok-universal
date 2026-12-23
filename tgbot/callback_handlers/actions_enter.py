@@ -82,27 +82,27 @@ async def callback_enter_chat_answer_message(callback: CallbackQuery, state: FSM
     )
 
 
-@router.callback_query(F.data == "enter_cookies")
+@router.callback_query(F.data.in_({"enter_cookies", "enter_api_key"}))
 async def callback_enter_cookies(callback: CallbackQuery, state: FSMContext):
     await state.set_state(states.SettingsStates.waiting_for_cookies)
     
     config = sett.get("config")
-    cookies = config["playerok"]["api"]["cookies"]
-    cookies = cookies[:30] + "*" * 10 if cookies else "❌ Не задано" # целиком куки — это доступ к аккаунту
+    api_key = config["playerok"]["api"].get("api_key", "")
+    api_key = api_key[:8] + "*" * 10 if api_key else "❌ Не задан"
     
     await throw_float_message(
         state=state,
         message=callback.message,
         text=templ.auth_float_text(
-            f"🍪 Введите новые <b>Cookie-данные</b> вашего аккаунта:"
-            f"\n\n・ <b>Текущие:</b> <blockquote>{cookies}</blockquote>"
+            f"🔑 Введите новый <b>API-ключ</b> вашего аккаунта:"
+            f"\n\n・ <b>Текущий:</b> <blockquote>{api_key}</blockquote>"
         ),
         reply_markup=templ.back_kb(calls.MenuNavigation(to="auth").pack()),
         callback=callback
     )
 
 
-@router.callback_query(F.data == "session_cookies")
+@router.callback_query(F.data.in_({"session_cookies", "session_api_key"}))
 async def callback_session_cookies(callback: CallbackQuery, state: FSMContext):
     from core.access import is_signed
     if not is_signed(callback.from_user.id):
