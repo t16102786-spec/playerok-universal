@@ -137,7 +137,7 @@ if __name__ == "__main__":
             width=72
         )
         
-        configure_config() # в консоли — только токен Telegram, остальное настраивается в самом ТГ-боте
+        configure_config() # в консоли — токен и пароль владельца, остальное настраивается в самом ТГ-боте
         from core.console import disable_quick_edit
         disable_quick_edit() # после ввода токена: вставка правым кликом в QuickEdit привычнее
         from core import notify
