@@ -133,6 +133,7 @@ class Account:
         token: str = None, 
         ddg5: str = "", 
         cookies: str | dict[str, str] = None,
+        api_key: str = None,
         user_agent: str = "", 
         proxy: str = None, 
         requests_timeout: int = 15,
@@ -140,8 +141,11 @@ class Account:
         on_session_ended: Callable[[], None] | None = None,
         **kwargs
     ):
-        if not any((token, cookies)):
-            raise TypeError("Должен быть указать один из обязательных аргументов: token или cookies")
+        api_key = (api_key or "").strip()
+        if not api_key:
+            raise TypeError("Должен быть указан api_key")
+
+        self.api_key = api_key
 
         self.token = token
         """Токен сессии аккаунта."""
@@ -176,7 +180,7 @@ class Account:
         self.__proxy_string = f"http://{self.proxy.replace('https://', '').replace('http://', '')}" if self.proxy else None
         """Строка прокси."""
 
-        self.base_url = "https://playerok.com"
+        self.base_url = "https://public-api.playerok.com/v2"
         """Базовый URL для всех запросов."""
 
         self.id: str | None = None
@@ -365,6 +369,9 @@ class Account:
         :rtype: `str`
         """
 
+        if getattr(self, "api_key", ""):
+            return "not-applicable"
+
         with self._auth_lock:
             if generation is not None and generation != self._auth_generation:
                 return "refreshed"
@@ -431,6 +438,8 @@ class Account:
         :rtype: `bool`
         """
 
+        if getattr(self, "api_key", ""):
+            return False
         if not self.cookies.get("refresh") or time.time() < self._refresh_blocked_until:
             return False
         expires_at = self._access_expires_at
@@ -483,7 +492,6 @@ class Account:
             "apollo-require-preflight": "true",
             "apollographql-client-name": "web",
             "content-type": "application/json",
-            "cookie": self._cookie_header(),
             "priority": "u=1, i",
             "origin": "https://playerok.com",
             "referer": "https://playerok.com/",
@@ -505,6 +513,8 @@ class Account:
             "x-timezone-offset": "-240",
             "x-apollo-operation-name": x_gql_op
         }
+        if getattr(self, "api_key", ""):
+            _headers["Authorization"] = f"Bearer {self.api_key}"
         headers = {k: v for k, v in _headers.items() if k not in headers.keys()}
 
         # viewer — чтение, а пометить чат прочитанным дважды безвредно: их повторяем и после таймаута
@@ -579,7 +589,8 @@ class Account:
         # access истёк или Playerok отозвал токен — продлеваем сессию и повторяем запрос
         # (файлы повторно не шлём: их потоки уже прочитаны — но сессию продлеваем для следующих запросов)
         if self._is_unauthenticated(json) and self.refresh_session(auth_generation) == "refreshed" and not files:
-            headers["cookie"] = self._cookie_header()
+            if getattr(self, "api_key", ""):
+                headers["Authorization"] = f"Bearer {self.api_key}"
             resp, json = send()
 
         if "errors" in json:

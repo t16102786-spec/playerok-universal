@@ -356,7 +356,7 @@ async def callback_switch_notifications_withdrawal_requested(callback: CallbackQ
 @router.callback_query(F.data == "switch_updates_auto_update")
 async def callback_switch_updates_auto_update(callback: CallbackQuery, state: FSMContext):
     with sett.edit("config") as config:
-        config["updates"]["auto_update"] = not config["updates"]["auto_update"]
+        config["updates"]["auto_update"] = False
 
     return await callback_menu_navigation(
         callback, calls.MenuNavigation(to="updates"), state

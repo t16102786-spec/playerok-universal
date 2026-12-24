@@ -1,4 +1,4 @@
-﻿import math
+import math
 import textwrap
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
